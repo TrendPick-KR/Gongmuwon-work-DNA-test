@@ -1295,6 +1295,65 @@ var scores = {
 
 
 /* =========================================================
+   Google Sheets 참여 기록
+========================================================= */
+
+var GOOGLE_SHEETS_WEB_APP_URL =
+  "https://script.google.com/macros/s/AKfycbw9ImgF-l-mFg8wKG4DNPSjQE8WSpossceGTIs2j0tAjBz3CHIRqyDUWrk4bqarS8teDw/exec";
+
+var submissionSent = false;
+
+function getVisitorIP() {
+
+  return fetch("https://api.ipify.org?format=json")
+    .then(function(response) {
+      return response.json();
+    })
+    .then(function(data) {
+      return data.ip || "";
+    })
+    .catch(function() {
+      return "";
+    });
+}
+
+function sendResultToSheet(top1, top2, top3, resultName, comboName) {
+
+  if (submissionSent) {
+    return;
+  }
+
+  submissionSent = true;
+
+  getVisitorIP().then(function(ip) {
+
+    var payload = {
+      timestamp: new Date().toISOString(),
+      ip: ip,
+      top1: types[top1].name,
+      top2: types[top2].name,
+      top3: types[top3].name,
+      resultType: resultName,
+      combo: comboName
+    };
+
+    fetch(GOOGLE_SHEETS_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(function() {
+      // 기록 실패가 테스트 진행을 방해하지 않도록 조용히 처리
+    });
+
+  });
+}
+
+
+/* =========================================================
    화면 전환
 ========================================================= */
 
@@ -1319,6 +1378,7 @@ function showScreen(screenId) {
 
 function startTest() {
 
+  submissionSent = false;
   currentQuestion = 0;
 
   scores = {
@@ -1614,6 +1674,16 @@ function showResult() {
   /* 사업 */
 
   renderBusinesses(top1, top2);
+
+  /* Google Sheets 참여 기록 */
+
+  sendResultToSheet(
+    top1,
+    top2,
+    sorted[2],
+    resultType.name,
+    combo.name
+  );
 
 }
 
@@ -2611,6 +2681,7 @@ function drawRoundedRect(
 
 function restartTest() {
 
+  submissionSent = false;
   currentQuestion = 0;
 
   scores = {
